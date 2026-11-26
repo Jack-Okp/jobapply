@@ -1,0 +1,26 @@
+<!doctype html><html><body>
+<h1>Senior Product Designer</h1>
+<form id="f" onsubmit="return go(event)">
+  <div class="field"><label for="fn">First Name *</label><input id="fn" name="first_name" required></div>
+  <div class="field"><label for="ln">Last Name *</label><input id="ln" name="last_name" required></div>
+  <div class="field"><label for="em">Email *</label><input id="em" name="email" type="email" required></div>
+  <div class="field"><label for="ph">Phone</label><input id="ph" name="phone" type="tel"></div>
+  <div class="field"><label for="cv">Resume/CV *</label><input id="cv" name="resume" type="file" required></div>
+  <div class="field"><label for="wa">Are you legally authorized to work in this country? *</label>
+    <select id="wa" name="wa" required><option value="">Select...</option><option>Yes</option><option>No</option></select></div>
+  <fieldset><legend>Will you now or in the future require visa sponsorship? *</legend>
+    <label><input type="radio" name="spons" value="y"> Yes</label><label><input type="radio" name="spons" value="n"> No</label></fieldset>
+  <div class="field"><label for="why">Why do you want to work here? *</label><textarea id="why" name="why" required></textarea></div>
+  <div class="field"><label for="gd">Gender</label>
+    <select id="gd" name="gender"><option value="">Select...</option><option>Male</option><option>Female</option><option>Decline to self-identify</option></select></div>
+  <div class="field"><label><input type="checkbox" name="consent" required> I agree to the privacy policy *</label></div>
+  __EXTRA__
+  <button type="submit">Submit Application</button>
+</form>
+<script>
+async function go(e){ e.preventDefault();
+  const fd=new FormData(e.target); const o={};
+  for(const [k,v] of fd.entries()) o[k]=(v instanceof File)?('FILE:'+v.name):v;
+  await fetch('/log',{method:'POST',body:JSON.stringify(o)});
+  document.body.innerHTML='<h2>Thank you for applying!</h2><p>We have received your application.</p>'; return false; }
+</script></body></html>
