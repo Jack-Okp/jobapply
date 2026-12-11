@@ -249,7 +249,9 @@ async def _fill_page(fr: Frame, fields: list, profile: dict, cv: dict, job: dict
             ANSWER_SYSTEM,
             f"JOB: {job['title']} at {job['company']}\n\nJOB DESCRIPTION (excerpt):\n{job['description'][:2500]}\n\n"
             f"CANDIDATE PROFILE:\n{llm.dumps({k: v for k, v in profile.items() if k not in ('cv_text', 'base_cv')})}\n\n"
-            f"TAILORED CV:\n{llm.dumps(cv)}\n\nFORM FIELDS:\n{llm.dumps(slim)}",
+            f"TAILORED CV:\n{llm.dumps(cv)}\n\n"
+            f"APPROVED COVER LETTER (use it verbatim for any cover-letter text field):\n{job.get('cover_letter') or '(none)'}\n\n"
+            f"FORM FIELDS:\n{llm.dumps(slim)}",
             "submit_answers", ANSWER_SCHEMA, max_tokens=4000)
         for a in res["answers"]:
             if a.get("answer") not in (None, ""):
@@ -299,7 +301,7 @@ async def _find_button(fr: Frame, pattern: re.Pattern):
 async def apply(job: dict, profile: dict, cv: dict, files: dict, shot_path: Path) -> Result:
     url = job.get("apply_url") or job["url"]
     async with async_playwright() as pw:
-        browser = await pw.chromium.launch(headless=config.HEADLESS)
+        browser = await pw.chromium.launch(headless=config.HEADLESS, args=config.BROWSER_ARGS)
         ctx = await browser.new_context(viewport={"width": 1280, "height": 1600}, locale="en-US")
         page = await ctx.new_page()
         try:

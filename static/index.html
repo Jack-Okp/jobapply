@@ -3,189 +3,366 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
 <title>JobApply</title>
 <style>
-  :root{--bg:#f6f7f9;--card:#fff;--ink:#14213d;--mute:#667085;--line:#e4e7ec;--brand:#2f5bea;--ok:#12805c;--warn:#b54708;--bad:#b42318}
-  @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#e8ecf3;--mute:#98a2b3;--line:#2a303b;--brand:#6f93ff;--ok:#3ccf9b;--warn:#f5a45d;--bad:#ff7b72}}
-  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-  header{display:flex;align-items:center;gap:16px;padding:14px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
-  header h1{font-size:18px;margin:0 12px 0 0}
-  nav{display:flex;gap:4px}nav button{background:none;border:0;padding:8px 14px;border-radius:8px;color:var(--mute);font:inherit;cursor:pointer}
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#14213d;--mute:#667085;--line:#e4e7ec;--brand:#2f5bea;--ok:#12805c;--warn:#b54708;--bad:#b42318;--soft:#eef2ff}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#e8ecf3;--mute:#98a2b3;--line:#2a303b;--brand:#6f93ff;--ok:#3ccf9b;--warn:#f5a45d;--bad:#ff7b72;--soft:#1d2433}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+  header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+  header h1{font-size:18px;margin:0 10px 0 0}
+  nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+  nav button{background:none;border:0;padding:8px 14px;border-radius:8px;color:var(--mute);font:inherit;cursor:pointer;position:relative}
   nav button.on{background:var(--brand);color:#fff}
-  main{max-width:980px;margin:0 auto;padding:20px}
+  .dot{display:inline-block;min-width:18px;height:18px;line-height:18px;border-radius:9px;background:var(--warn);color:#fff;font-size:11px;font-weight:700;text-align:center;margin-left:6px;padding:0 5px}
+  main{max-width:1000px;margin:0 auto;padding:20px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
-  h2{font-size:16px;margin:0 0 12px}label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+  h2{font-size:16px;margin:0 0 12px}h3{margin:0}
+  label.l{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
   input,textarea,select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+  input[type=checkbox],input[type=radio]{width:auto}
   textarea{min-height:90px;resize:vertical}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:700px){.grid{grid-template-columns:1fr}}
   button.btn{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;font-weight:600;cursor:pointer}
   button.btn.sec{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+  button.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--bad);font-weight:500}
+  button.btn.big{padding:12px 22px;font-size:16px}
   button.btn:disabled{opacity:.55;cursor:default}
-  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chip{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px;cursor:pointer}
-  .chip:after{content:" ×";color:var(--mute)}
-  .banner{padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:14px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{background:var(--bg);border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px}
+  .chip.x{cursor:pointer}.chip.x:after{content:" ×";color:var(--mute)}
+  .chip.good{border-color:var(--ok);color:var(--ok)}.chip.warn{border-color:var(--warn);color:var(--warn)}
+  .banner{padding:10px 14px;border-radius:8px;margin-bottom:12px;font-size:14px}
   .banner.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
   .banner.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+  .banner.info{background:var(--soft);color:var(--ink)}
+  .small{font-size:12px;color:var(--mute)}.hide{display:none!important}.ok{color:var(--ok)}.bad{color:var(--bad)}
+  a{color:var(--brand)}
+  /* search panel */
+  .searchtop{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .searchtop .info{flex:1;min-width:220px}
+  details.adhoc{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+  details.adhoc summary{cursor:pointer;color:var(--brand);font-size:14px}
+  .adhoc .row{display:grid;grid-template-columns:2fr 1.4fr auto;gap:10px;margin-top:10px;align-items:end}
+  @media(max-width:700px){.adhoc .row{grid-template-columns:1fr}}
+  .prog{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;font-size:13px}
+  .prog li{display:flex;gap:8px;padding:2px 0;list-style:none}.prog ul{margin:0;padding:0}
+  .prog .nm{min-width:140px;font-weight:600}.prog .st{color:var(--mute);word-break:break-word}
+  .spin{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--brand);border-radius:50%;display:inline-block;animation:sp 0.8s linear infinite;margin-top:4px;flex:none}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.spin{animation:none}}
+  /* filters */
+  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .filters input[type=search]{flex:1;min-width:160px}.filters select{width:auto}
+  .filters label{font-size:13px;color:var(--mute);display:flex;gap:5px;align-items:center}
+  /* job cards */
   .job{display:flex;gap:14px;align-items:flex-start}.job .body{flex:1;min-width:0}
-  .job h3{margin:0;font-size:16px}.meta{color:var(--mute);font-size:13px;margin:2px 0 6px}
+  .job h3{font-size:16px}.meta{color:var(--mute);font-size:13px;margin:2px 0 6px}
   .snip{color:var(--mute);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .score{min-width:46px;text-align:center;font-weight:700;border-radius:8px;padding:6px 0;background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
-  .actions{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:120px}
+  .score{min-width:52px;text-align:center;font-weight:700;border-radius:10px;padding:7px 0;line-height:1.1}
+  .score small{display:block;font-weight:500;font-size:10px;opacity:.8}
+  .score.hi{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+  .score.mid{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+  .score.lo{background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+  .actions{display:flex;flex-direction:column;gap:6px;align-items:stretch;min-width:132px}
   .badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--bg);border:1px solid var(--line)}
-  .s-submitted{color:var(--ok)}.s-dry_run{color:var(--brand)}.s-needs_manual{color:var(--warn)}.s-failed{color:var(--bad)}
-  .toolbar{display:flex;gap:10px;align-items:center;margin-bottom:14px;flex-wrap:wrap}.toolbar .grow{flex:1;color:var(--mute);font-size:13px}
+  .s-submitted{color:var(--ok)}.s-dry_run{color:var(--brand)}.s-needs_manual,.s-awaiting_review{color:var(--warn)}.s-failed{color:var(--bad)}.s-cancelled{color:var(--mute)}
+  details.why{margin-top:8px;font-size:13px}details.why summary{cursor:pointer;color:var(--brand)}
+  .why .inner{margin-top:8px;padding:10px 12px;background:var(--bg);border-radius:8px}
+  .bars{display:grid;grid-template-columns:90px 1fr 38px;gap:4px 8px;align-items:center}
+  .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--brand)}
+  .why ul{margin:4px 0 0;padding-left:18px}.why .db{color:var(--bad);font-weight:600;margin-top:6px}
+  @media(max-width:700px){.job{flex-wrap:wrap}.actions{flex-direction:row;width:100%;min-width:0}.actions .btn{flex:1}}
   table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
   th{color:var(--mute);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
-  a{color:var(--brand)}.hide{display:none}.small{font-size:12px;color:var(--mute)}
-  .ok{color:var(--ok)}
+  .tablewrap{overflow-x:auto}
+  /* engine picker */
   .engine{display:block;border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;margin:6px 0}
-  .engine input{width:auto;margin-right:6px}.engine .small{display:block;margin-left:22px}
+  .engine input{margin-right:6px}.engine .small{display:block;margin-left:22px}
+  .toggle{display:flex;gap:10px;align-items:flex-start;margin:10px 0}.toggle input{margin-top:4px}
+  /* review dialog */
+  dialog{border:0;border-radius:14px;padding:0;width:min(1180px,96vw);height:min(92vh,900px);background:var(--card);color:var(--ink)}
+  dialog::backdrop{background:rgba(10,14,22,.55)}
+  .dlg{display:flex;flex-direction:column;height:100%}
+  .dlg header{position:static;border-radius:14px 14px 0 0}
+  .dlg .cols{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}
+  .dlg .left{overflow:auto;padding:16px 20px}.dlg .right{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+  .dlg iframe{flex:1;width:100%;border:0;background:#fff}
+  .dlg footer{display:flex;gap:10px;padding:12px 20px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+  .dlg footer .sp{flex:1}
+  .role{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
+  .rh{font-weight:600;font-size:14px}.rh span{font-weight:400;color:var(--mute)}
+  .brow{display:flex;gap:6px;align-items:flex-start;margin-top:6px}.brow textarea{min-height:46px}
+  .brow .tag{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;padding:2px 6px;border-radius:5px;margin-top:8px;white-space:nowrap}
+  .tag.ai{background:color-mix(in srgb,var(--brand) 16%,transparent);color:var(--brand)}.tag.orig{background:var(--bg);color:var(--mute);border:1px solid var(--line)}
+  .brow .x{background:none;border:0;color:var(--mute);font-size:18px;cursor:pointer;margin-top:4px}
+  @media(max-width:860px){.dlg .cols{grid-template-columns:1fr;overflow:auto}.dlg .right{min-height:420px;border-left:0;border-top:1px solid var(--line)}}
 </style>
 </head>
 <body>
 <header>
   <h1>JobApply</h1>
-  <nav>
+  <nav aria-label="Main">
     <button data-tab="jobs" class="on">Jobs</button>
-    <button data-tab="apps">Applications</button>
+    <button data-tab="apps">Applications <span id="appDot" class="dot hide">0</span></button>
     <button data-tab="setup">Setup</button>
   </nav>
+  <button class="btn sec hide" id="logout">Log out</button>
 </header>
 <main>
   <div id="banners"></div>
 
-  <!-- JOBS -->
+  <!-- ===================== JOBS ===================== -->
   <section id="tab-jobs">
-    <div class="toolbar">
-      <button class="btn" id="refresh">Find new jobs now</button>
-      <span class="grow" id="refreshInfo"></span>
+    <div class="card" id="searchCard">
+      <div class="searchtop">
+        <button class="btn big" id="searchNow">Search now</button>
+        <div class="info">
+          <div id="searchInfo" class="small">No search run yet.</div>
+          <div id="usageInfo" class="small"></div>
+        </div>
+      </div>
+      <details class="adhoc">
+        <summary>Search for something else (one-off search)</summary>
+        <div class="row">
+          <div><label class="l" for="qRole">Role or keywords</label><input id="qRole" placeholder="e.g. Data Analyst"></div>
+          <div><label class="l" for="qLoc">Location (optional)</label><input id="qLoc" placeholder="e.g. Abuja"></div>
+          <button class="btn sec" id="searchOne">Search this</button>
+        </div>
+        <p class="small">Your saved roles are not changed. Results are tagged with this search so you can filter them.</p>
+      </details>
+      <div class="prog hide" id="prog"><ul id="progList"></ul><div id="progSummary" style="margin-top:6px"></div></div>
     </div>
+
+    <div class="filters" id="filters">
+      <input type="search" id="fText" placeholder="Filter by title or company" aria-label="Filter by title or company">
+      <select id="fMin" aria-label="Minimum match"><option value="35">Match: 35+</option><option value="60">Match: 60+ (good)</option><option value="75">Match: 75+ (strong)</option></select>
+      <select id="fSource" aria-label="Source"><option value="">All sources</option></select>
+      <select id="fTag" aria-label="Search"><option value="">All searches</option></select>
+      <select id="fSort" aria-label="Sort"><option value="score">Best match first</option><option value="newest">Newest first</option></select>
+      <label><input type="checkbox" id="fRemote"> Remote only</label>
+    </div>
+    <div class="small" id="jobCount" style="margin-bottom:8px"></div>
     <div id="jobs"></div>
   </section>
 
-  <!-- APPLICATIONS -->
+  <!-- ===================== APPLICATIONS ===================== -->
   <section id="tab-apps" class="hide">
-    <div class="card" style="padding:6px 14px"><table>
+    <div class="card" style="padding:6px 14px"><div class="tablewrap"><table>
       <thead><tr><th>Job</th><th>Status</th><th>Details</th><th>Files</th></tr></thead>
-      <tbody id="appRows"></tbody></table>
+      <tbody id="appRows"></tbody></table></div>
       <p id="noApps" class="small hide" style="padding:8px">Nothing yet. Apply to a job and it will show up here.</p>
     </div>
   </section>
 
-  <!-- SETUP -->
+  <!-- ===================== SETUP ===================== -->
   <section id="tab-setup" class="hide">
     <div class="card">
       <h2>Search engine</h2>
-      <p class="small">Choose which service searches for jobs. You can switch any time. The free feeds and your own websites are always checked as well.</p>
+      <p class="small">Which service searches for jobs. Switch any time. Free feeds and your own websites are always checked too.</p>
       <div class="grid">
-        <label class="engine"><input type="radio" name="engine" value="jooble"> <b>Jooble</b> <span class="small">free, ~100 searches/day</span><span class="small" id="keyJooble"></span></label>
+        <label class="engine"><input type="radio" name="engine" value="jooble"> <b>Jooble</b> <span class="small">free, about 100 searches/day</span><span class="small" id="keyJooble"></span></label>
         <label class="engine"><input type="radio" name="engine" value="serpapi"> <b>SerpApi (Google Jobs)</b> <span class="small">free plan: 250 searches/month</span><span class="small" id="keySerp"></span></label>
       </div>
-      <p class="small">API keys go in the <code>.env</code> file on your computer, never in this page.</p>
+      <p class="small">API keys go in the server's environment settings (<code>.env</code> or your host's variables), never in this page.</p>
     </div>
 
     <div class="card">
       <h2>1. What roles do you want?</h2>
-      <label>Type a role and press Enter (add as many as you like)</label>
+      <label class="l" for="roleIn">Type a role and press Enter (add as many as you like)</label>
       <input id="roleIn" placeholder="e.g. Product Designer">
       <div class="chips" id="roleChips"></div>
       <div class="grid">
-        <div><label>Preferred locations (comma separated)</label><input id="locations" placeholder="Lagos, Nigeria, Remote"></div>
-        <div><label>Remote jobs</label><select id="remote_ok"><option value="true">Include remote jobs</option><option value="false">Only the locations above</option></select></div>
+        <div><label class="l" for="locations">Preferred locations (comma separated)</label><input id="locations" placeholder="Lagos, Abuja"></div>
+        <div><label class="l" for="remote_ok">Remote jobs</label><select id="remote_ok"><option value="true">Include remote jobs</option><option value="false">Only the locations above</option></select></div>
       </div>
     </div>
 
     <div class="card">
-      <h2>2. Your CV</h2>
-      <input type="file" id="cvFile" accept=".pdf,.docx,.txt">
+      <h2>2. Matching preferences</h2>
+      <p class="small">Every job gets a score from its title, your skills, seniority, location and freshness. These settings sharpen it.</p>
+      <div class="grid">
+        <div><label class="l" for="target_level">Level you are aiming for</label>
+          <select id="target_level"><option value="auto">Work it out from my CV</option><option value="junior">Junior</option><option value="mid">Mid-level</option><option value="senior">Senior</option><option value="lead">Lead / principal</option><option value="director">Director</option></select></div>
+        <div><label class="l" for="exclude_keywords">Hide jobs that mention (comma separated)</label><input id="exclude_keywords" placeholder="unpaid, commission only"></div>
+      </div>
+      <label class="l" for="avoid_companies">Never show these companies (comma separated)</label>
+      <input id="avoid_companies" placeholder="Company A, Company B">
+      <label class="toggle"><input type="checkbox" id="ai_matching"><span><b>Let AI re-rank the best jobs</b><br><span class="small">After each search Claude reads your top matches against your CV and explains strengths, gaps and deal-breakers. Uses a little of your Anthropic credit.</span></span></label>
+    </div>
+
+    <div class="card">
+      <h2>3. Applying and searching</h2>
+      <label class="toggle"><input type="checkbox" id="review_before_submit"><span><b>Review my CV before anything is submitted</b> (recommended)<br><span class="small">Apply prepares a tailored CV and cover letter, then waits. Nothing is sent until you press Approve &amp; submit. Turn off for true one-click applying.</span></span></label>
+      <label class="toggle"><input type="checkbox" id="auto_search"><span><b>Search automatically every morning</b><br><span class="small">Only while the server is running. You can always press Search now yourself.</span></span></label>
+    </div>
+
+    <div class="card">
+      <h2>4. Your CV</h2>
+      <input type="file" id="cvFile" accept=".pdf,.docx,.txt" aria-label="Upload CV">
       <p class="small" id="cvStatus"></p>
       <h2 style="margin-top:16px">Extra information not on your CV</h2>
-      <label>Upload more documents (achievements, reference letters, project notes)</label>
+      <label class="l" for="extraFile">Upload more documents (achievements, reference letters, project notes)</label>
       <input type="file" id="extraFile" accept=".pdf,.docx,.txt">
-      <label>Or type extra facts here (the AI may only use what you put here or in your CV)</label>
+      <label class="l" for="extra_info">Or type extra facts here (the AI may only use what you put here or in your CV)</label>
       <textarea id="extra_info" placeholder="e.g. Led a team of 6 at my previous job. Built an app with 20k users. Fluent in French."></textarea>
     </div>
 
     <div class="card">
-      <h2>3. Details application forms always ask for</h2>
+      <h2>5. Details application forms always ask for</h2>
       <div class="grid">
-        <div><label>Full name</label><input id="full_name"></div>
-        <div><label>Email</label><input id="email" type="email"></div>
-        <div><label>Phone (with country code)</label><input id="phone"></div>
-        <div><label>City / location</label><input id="location"></div>
-        <div><label>LinkedIn URL</label><input id="linkedin"></div>
-        <div><label>GitHub / portfolio URL</label><input id="github"></div>
-        <div><label>Website</label><input id="website"></div>
-        <div><label>Years of experience</label><input id="years_experience"></div>
-        <div><label>Work authorization (e.g. "Authorized to work in Nigeria")</label><input id="work_authorization"></div>
-        <div><label>Need visa sponsorship?</label><select id="requires_sponsorship"><option value="">Not set</option><option>Yes</option><option>No</option></select></div>
-        <div><label>Notice period / earliest start</label><input id="notice_period" placeholder="e.g. 2 weeks"></div>
-        <div><label>Salary expectation</label><input id="salary_expectation" placeholder="e.g. $60,000 per year"></div>
-        <div><label>Willing to relocate?</label><select id="willing_to_relocate"><option value="">Not set</option><option>Yes</option><option>No</option></select></div>
+        <div><label class="l" for="full_name">Full name</label><input id="full_name"></div>
+        <div><label class="l" for="email">Email</label><input id="email" type="email"></div>
+        <div><label class="l" for="phone">Phone (with country code)</label><input id="phone"></div>
+        <div><label class="l" for="location">City / location</label><input id="location"></div>
+        <div><label class="l" for="linkedin">LinkedIn URL</label><input id="linkedin"></div>
+        <div><label class="l" for="github">GitHub / portfolio URL</label><input id="github"></div>
+        <div><label class="l" for="website">Website</label><input id="website"></div>
+        <div><label class="l" for="years_experience">Years of experience</label><input id="years_experience"></div>
+        <div><label class="l" for="work_authorization">Work authorization (e.g. "Authorized to work in Nigeria")</label><input id="work_authorization"></div>
+        <div><label class="l" for="requires_sponsorship">Need visa sponsorship?</label><select id="requires_sponsorship"><option value="">Not set</option><option>Yes</option><option>No</option></select></div>
+        <div><label class="l" for="notice_period">Notice period / earliest start</label><input id="notice_period" placeholder="e.g. 2 weeks"></div>
+        <div><label class="l" for="salary_expectation">Salary expectation</label><input id="salary_expectation" placeholder="e.g. $60,000 per year"></div>
+        <div><label class="l" for="willing_to_relocate">Willing to relocate?</label><select id="willing_to_relocate"><option value="">Not set</option><option>Yes</option><option>No</option></select></div>
       </div>
       <p class="small">Anything left blank is never guessed. If a form needs it, that application stops and tells you what is missing.</p>
     </div>
 
     <div class="card">
-      <h2>4. Company career pages to watch (optional)</h2>
-      <p class="small">Add companies that use Greenhouse, Lever or Ashby. Slug is the last part of their job board URL, e.g. boards.greenhouse.io/<b>stripe</b>.</p>
+      <h2>6. Company career pages to watch (optional)</h2>
+      <p class="small">Companies that use Greenhouse, Lever or Ashby. The slug is the last part of their job board URL, e.g. boards.greenhouse.io/<b>stripe</b>.</p>
       <div class="grid">
-        <div><label>System</label><select id="atsSel"><option>greenhouse</option><option>lever</option><option>ashby</option></select></div>
-        <div><label>Company slug</label><input id="slugIn" placeholder="stripe"></div>
+        <div><label class="l" for="atsSel">System</label><select id="atsSel"><option>greenhouse</option><option>lever</option><option>ashby</option></select></div>
+        <div><label class="l" for="slugIn">Company slug</label><input id="slugIn" placeholder="stripe"></div>
       </div>
       <button class="btn sec" id="addBoard" style="margin-top:10px">Add company</button>
       <div class="chips" id="boardChips"></div>
     </div>
 
     <div class="card">
-      <h2>5. Any other website or job board to check (optional)</h2>
-      <p class="small">Paste a careers page, a company jobs page, an RSS feed, or a job board listing page. It is checked on every search.
-        Works best on pages that list openings publicly. LinkedIn, Indeed and Glassdoor cannot be added here.</p>
-      <label>Website URL</label>
+      <h2>7. Any other website or job board to check (optional)</h2>
+      <p class="small">A careers page, company jobs page, RSS feed or job board listing page. LinkedIn, Indeed and Glassdoor cannot be added here.</p>
+      <label class="l" for="urlIn">Website URL</label>
       <input id="urlIn" placeholder="https://company.com/careers">
       <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-        <button class="btn sec" id="testUrl">Test it</button>
-        <button class="btn sec" id="addUrl">Add</button>
-        <span class="small" id="urlMsg"></span>
+        <button class="btn sec" id="testUrl">Test it</button><button class="btn sec" id="addUrl">Add</button><span class="small" id="urlMsg"></span>
       </div>
       <div class="chips" id="urlChips"></div>
     </div>
 
-    <button class="btn" id="saveProfile">Save setup</button> <span id="saveMsg" class="ok small"></span>
+    <button class="btn" id="saveProfile">Save setup</button> <span id="saveMsg" class="ok small" role="status"></span>
   </section>
 </main>
 
+<!-- ===================== REVIEW DIALOG ===================== -->
+<dialog id="rvDlg" aria-labelledby="rvTitle">
+  <div class="dlg">
+    <header>
+      <div style="flex:1;min-width:0"><h2 id="rvTitle" style="margin:0">Review your application</h2><div class="small" id="rvSub"></div></div>
+      <button class="btn sec" id="rvClose" aria-label="Close without deciding">Close</button>
+    </header>
+    <div class="cols">
+      <div class="left">
+        <div class="banner info" id="rvNote"></div>
+        <div id="rvSkillWarn" class="banner warn hide"></div>
+        <label class="l" for="rvHeadline">Headline</label><input id="rvHeadline">
+        <label class="l" for="rvSummary">Summary</label><textarea id="rvSummary" rows="4"></textarea>
+        <label class="l" for="rvSkills">Skills (comma separated)</label><textarea id="rvSkills" rows="2"></textarea>
+        <div id="rvRoles"></div>
+        <label class="l" for="rvLetter">Cover letter (used if the form asks for one)</label><textarea id="rvLetter" rows="9"></textarea>
+        <p class="small">Your name, contact details, employers, job titles, dates and education come from your original CV and cannot be changed here.</p>
+      </div>
+      <div class="right">
+        <div style="padding:8px 14px;display:flex;justify-content:space-between;align-items:center" class="small"><span>PDF preview (what will be uploaded)</span><a id="rvPdf" target="_blank" rel="noopener">Open in new tab</a></div>
+        <iframe id="rvFrame" title="Tailored CV preview"></iframe>
+      </div>
+    </div>
+    <footer>
+      <button class="btn danger" id="rvCancel">Cancel application</button>
+      <span class="sp small" id="rvMsg" role="status"></span>
+      <button class="btn sec" id="rvSave">Save &amp; update preview</button>
+      <button class="btn" id="rvApprove">Approve &amp; submit</button>
+    </footer>
+  </div>
+</dialog>
+
 <script>
 const $ = s => document.querySelector(s);
+const JSONH = {'Content-Type': 'application/json'};
 const api = async (url, opts) => {
   const r = await fetch(url, opts);
+  if (r.status === 401) { location.href = '/login'; throw new Error('Please log in.'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.detail || r.statusText);
   return j;
 };
-const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let profile = {}, roles = [], boards = [], urls = [], appStatus = {}, pollTimer = null;
+const esc = s => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let profile = {}, roles = [], boards = [], urls = [];
+let searchTimer = null, appTimer = null;
 const IN_PROGRESS = ['queued', 'tailoring', 'applying'];
-const LABEL = {queued:'Queued', tailoring:'Tailoring CV…', applying:'Applying…', submitted:'Submitted', dry_run:'Filled (not sent)', needs_manual:'Needs you', failed:'Failed'};
+const LABEL = {queued:'Queued', tailoring:'Preparing CV…', awaiting_review:'Waiting for your review', applying:'Applying…',
+  submitted:'Submitted', dry_run:'Filled (not sent)', needs_manual:'Needs you', failed:'Failed', cancelled:'Cancelled'};
 
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
-  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
-  ['jobs','apps','setup'].forEach(t => $('#tab-'+t).classList.toggle('hide', t !== b.dataset.tab));
-  if (b.dataset.tab === 'apps') loadApps();
-  if (b.dataset.tab === 'jobs') loadJobs();
-});
+// ---------------------------------------------------------------- tabs
+function showTab(t) {
+  document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x.dataset.tab === t));
+  ['jobs','apps','setup'].forEach(n => $('#tab-'+n).classList.toggle('hide', n !== t));
+  if (t === 'apps') loadApps();
+  if (t === 'jobs') { loadJobs(); }
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
-// ---------- setup
-const FIELDS = ['full_name','email','phone','location','linkedin','github','website','years_experience','work_authorization','requires_sponsorship','notice_period','salary_expectation','willing_to_relocate','extra_info'];
+// ---------------------------------------------------------------- setup
+const FIELDS = ['full_name','email','phone','location','linkedin','github','website','years_experience','work_authorization',
+  'requires_sponsorship','notice_period','salary_expectation','willing_to_relocate','extra_info','target_level'];
+const LISTS = ['exclude_keywords','avoid_companies'];
+const CHECKS = ['ai_matching','review_before_submit','auto_search'];
 function chips(el, arr, fmt, remove) {
-  el.innerHTML = arr.map((x, i) => `<span class="chip" data-i="${i}">${esc(fmt(x))}</span>`).join('');
-  el.querySelectorAll('.chip').forEach(c => c.onclick = () => { remove(+c.dataset.i); });
+  el.innerHTML = arr.map((x, i) => `<span class="chip x" role="button" tabindex="0" data-i="${i}" title="Remove">${esc(fmt(x))}</span>`).join('');
+  el.querySelectorAll('.chip').forEach(c => { c.onclick = () => remove(+c.dataset.i); c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); remove(+c.dataset.i); } }; });
 }
 const drawRoles = () => chips($('#roleChips'), roles, x => x, i => { roles.splice(i,1); drawRoles(); });
-const drawUrls = () => chips($('#urlChips'), urls, x => x, i => { urls.splice(i,1); drawUrls(); });
 const drawBoards = () => chips($('#boardChips'), boards, b => `${b.ats}: ${b.slug}`, i => { boards.splice(i,1); drawBoards(); });
+const drawUrls = () => chips($('#urlChips'), urls, x => x, i => { urls.splice(i,1); drawUrls(); });
 $('#roleIn').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.value.trim()) { roles.push(e.target.value.trim()); e.target.value=''; drawRoles(); }});
 $('#addBoard').onclick = () => { const s = $('#slugIn').value.trim(); if (s) { boards.push({ats: $('#atsSel').value, slug: s}); $('#slugIn').value=''; drawBoards(); }};
+$('#addUrl').onclick = () => { const u = $('#urlIn').value.trim(); if (u && !urls.includes(u)) { urls.push(u); $('#urlIn').value=''; drawUrls(); $('#urlMsg').textContent = 'Added. Press “Save setup” to keep it.'; } };
+$('#testUrl').onclick = async () => {
+  const u = $('#urlIn').value.trim(); if (!u) return;
+  $('#urlMsg').textContent = 'Checking…';
+  try {
+    const r = await api('/api/test-source', {method:'POST', headers:JSONH, body: JSON.stringify({url:u})});
+    $('#urlMsg').textContent = r.ok ? `✓ Found ${r.count} listings, e.g. “${r.sample[0].title}”` : '✗ ' + r.message;
+  } catch (e) { $('#urlMsg').textContent = '✗ ' + e.message; }
+};
+
+function renderBanners() {
+  const b = [];
+  if (!profile.ai_configured) b.push('<div class="banner bad">ANTHROPIC_API_KEY is missing on the server. CV tailoring, AI matching and form answers will not work until you add it.</div>');
+  if (profile.dry_run) b.push('<div class="banner warn"><b>Test mode is ON.</b> Applying prepares your CV and fills the form but does NOT submit. Set DRY_RUN=0 on the server when you are happy with the results.</div>');
+  $('#banners').innerHTML = b.join('');
+}
+function renderUsage() {
+  const u = profile.usage || {}, e = profile.search_engine;
+  const parts = [];
+  if (e === 'serpapi' && u.serpapi) parts.push(`SerpApi: ${u.serpapi.used}/${u.serpapi.limit} searches used ${u.serpapi.period}. Each search uses 1 per role.`);
+  if (e === 'jooble' && u.jooble) parts.push(`Jooble: ${u.jooble.used}/${u.jooble.limit} requests used ${u.jooble.period}.`);
+  $('#usageInfo').textContent = parts.join(' ');
+}
+function ago(s) {
+  if (!s) return '';
+  const d = new Date(s.replace(' UTC','').replace(' ','T') + 'Z'); if (isNaN(d)) return s;
+  const m = Math.round((Date.now() - d) / 60000);
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m/60)} h ago` : `${Math.round(m/1440)} days ago`;
+}
+function renderSearchInfo() {
+  const eng = {jooble:'Jooble', serpapi:'SerpApi'}[profile.search_engine] || 'Jooble';
+  $('#searchInfo').textContent = (profile.last_refresh ? `Last search ${ago(profile.last_refresh)}. ` : 'No search run yet. ')
+    + `Engine: ${eng}.` + (profile.auto_search === false ? ' Automatic morning search is off.' : ' Also searches automatically every morning while the server runs.');
+  renderUsage();
+}
 
 async function loadProfile() {
   profile = await api('/api/profile');
@@ -193,113 +370,250 @@ async function loadProfile() {
   drawRoles(); drawBoards(); drawUrls();
   document.querySelectorAll('input[name=engine]').forEach(r => r.checked = r.value === profile.search_engine);
   const kk = profile.engine_keys || {};
-  $('#keyJooble').textContent = kk.jooble ? '✓ key found' : '✗ add JOOBLE_API_KEY to .env';
-  $('#keySerp').textContent = kk.serpapi ? '✓ key found' : '✗ add SERPAPI_KEY to .env';
+  $('#keyJooble').textContent = kk.jooble ? '✓ key found' : '✗ add JOOBLE_API_KEY on the server';
+  $('#keySerp').textContent = kk.serpapi ? '✓ key found' : '✗ add SERPAPI_KEY on the server';
   FIELDS.forEach(f => { const el = $('#'+f); if (el) el.value = profile[f] ?? ''; });
+  LISTS.forEach(f => { const v = profile[f]; $('#'+f).value = Array.isArray(v) ? v.join(', ') : (v || ''); });
+  CHECKS.forEach(f => $('#'+f).checked = profile[f] !== false);
   $('#locations').value = (profile.locations || []).join(', ');
   $('#remote_ok').value = String(profile.remote_ok ?? true);
   $('#cvStatus').textContent = profile.has_cv ? '✓ CV uploaded and read. Upload again to replace it.' : 'No CV uploaded yet.';
-  $('#refreshInfo').textContent = profile.last_refresh ? 'Last search: ' + profile.last_refresh + ' · searches automatically every morning while the server is running' : 'No search run yet';
-  const b = [];
-  if (!profile.ai_configured) b.push('<div class="banner bad">ANTHROPIC_API_KEY is missing. Add it to the .env file and restart, or CV tailoring will not work.</div>');
-  if (profile.dry_run) b.push('<div class="banner warn"><b>Test mode is ON.</b> Clicking Apply tailors your CV and fills the form but does NOT submit. Set DRY_RUN=0 in .env when you are happy with the results.</div>');
-  $('#banners').innerHTML = b.join('');
+  renderBanners(); renderSearchInfo();
 }
 
 $('#saveProfile').onclick = async () => {
-  const body = { roles, company_boards: boards, custom_urls: urls, search_engine: (document.querySelector('input[name=engine]:checked') || {}).value || 'jooble', remote_ok: $('#remote_ok').value === 'true',
+  const body = { roles, company_boards: boards, custom_urls: urls, remote_ok: $('#remote_ok').value === 'true',
+    search_engine: (document.querySelector('input[name=engine]:checked') || {}).value || 'jooble',
     locations: $('#locations').value.split(',').map(s => s.trim()).filter(Boolean) };
   FIELDS.forEach(f => body[f] = $('#'+f).value);
-  await api('/api/profile', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
-  $('#saveMsg').textContent = 'Saved ✓'; setTimeout(() => $('#saveMsg').textContent = '', 2500);
+  LISTS.forEach(f => body[f] = $('#'+f).value.split(',').map(s => s.trim()).filter(Boolean));
+  CHECKS.forEach(f => body[f] = $('#'+f).checked);
+  try {
+    await api('/api/profile', {method:'POST', headers:JSONH, body: JSON.stringify(body)});
+    $('#saveMsg').textContent = 'Saved ✓ (job scores are being refreshed)';
+    await loadProfile(); setTimeout(() => { $('#saveMsg').textContent = ''; loadJobs(); }, 1500);
+  } catch (e) { $('#saveMsg').textContent = '✗ ' + e.message; }
 };
 
-async function upload(inputId, url, statusEl, busy) {
+async function upload(inputId, url, busy) {
   const f = $(inputId).files[0]; if (!f) return;
-  statusEl.textContent = busy;
+  $('#cvStatus').textContent = busy;
   const fd = new FormData(); fd.append('file', f);
-  try { const r = await api(url, {method:'POST', body: fd}); return r; }
-  catch (e) { statusEl.textContent = '✗ ' + e.message; }
+  try { return await api(url, {method:'POST', body: fd}); }
+  catch (e) { $('#cvStatus').textContent = '✗ ' + e.message; }
 }
 $('#cvFile').onchange = async () => {
-  const r = await upload('#cvFile', '/api/cv', $('#cvStatus'), 'Reading your CV with AI…');
+  const r = await upload('#cvFile', '/api/cv', 'Reading your CV with AI…');
   if (r) { await loadProfile(); $('#cvStatus').textContent = `✓ Read CV for ${r.name} (${r.roles_found} roles, ${r.skills_found} skills). Check the details below.`; }
 };
 $('#extraFile').onchange = async () => {
-  const r = await upload('#extraFile', '/api/extra', $('#cvStatus'), 'Adding extra info…');
+  const r = await upload('#extraFile', '/api/extra', 'Adding extra info…');
   if (r) { await loadProfile(); $('#cvStatus').textContent = '✓ Extra document added.'; }
 };
 
-$('#testUrl').onclick = async () => {
-  const u = $('#urlIn').value.trim(); if (!u) return;
-  $('#urlMsg').textContent = 'Checking…';
-  const r = await api('/api/test-source', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({url:u})});
-  $('#urlMsg').textContent = r.ok ? `✓ Found ${r.count} listings, e.g. “${r.sample[0].title}”` : '✗ ' + r.message;
-};
-$('#addUrl').onclick = () => { const u = $('#urlIn').value.trim(); if (u && !urls.includes(u)) { urls.push(u); $('#urlIn').value=''; drawUrls(); $('#urlMsg').textContent = 'Added. Press “Save setup” to keep it.'; } };
-
-// ---------- jobs
-$('#refresh').onclick = async () => {
-  const b = $('#refresh'); b.disabled = true; b.textContent = 'Searching the web…';
-  try {
-    const r = await api('/api/refresh', {method:'POST'});
-    if (r.error) alert(r.error);
-    else {
-      const failed = Object.entries(r.sources).filter(([,v]) => v.startsWith('error') || v.startsWith('skipped: ') && /KEY/.test(v));
-      $('#refreshInfo').textContent = `${r.fetched} matches, ${r.new} new.` + (failed.length ? ` ${failed.length} source(s) failed: ` + failed.map(([k,v]) => k).join(', ') : '');
-    }
-  } finally { b.disabled = false; b.textContent = 'Find new jobs now'; loadJobs(); }
-};
-
-async function loadJobs() {
-  const jobs = await api('/api/jobs');
-  if (!jobs.length) { $('#jobs').innerHTML = '<div class="card">No jobs yet. Finish Setup (add roles and your CV), then press <b>Find new jobs now</b>.</div>'; return; }
-  $('#jobs').innerHTML = jobs.map(j => {
-    const st = j.app_status;
-    const busy = st && IN_PROGRESS.includes(st);
-    const done = st === 'submitted' || st === 'dry_run';
-    return `<div class="card job" id="job-${j.id}">
-      <div class="score">${Math.round(j.score)}</div>
-      <div class="body">
-        <h3>${esc(j.title)}</h3>
-        <div class="meta">${esc(j.company)} · ${esc(j.location || (j.remote ? 'Remote' : ''))} · ${esc(j.source)} · <a href="${esc(j.url)}" target="_blank" rel="noopener">view posting</a></div>
-        <div class="snip">${esc(j.snippet)}</div>
-        ${st ? `<div style="margin-top:6px"><span class="badge s-${st}">${LABEL[st] || st}</span></div>` : ''}
-      </div>
-      <div class="actions">
-        <button class="btn" ${busy || done ? 'disabled' : ''} onclick="applyJob(${j.id}, this)">${busy ? 'Working…' : done ? 'Done' : 'Apply'}</button>
-        <button class="btn sec" onclick="dismissJob(${j.id})">Dismiss</button>
-      </div></div>`;
+// ---------------------------------------------------------------- search
+function renderSearch(s) {
+  const running = !!s.running;
+  $('#searchNow').disabled = running; $('#searchOne').disabled = running;
+  $('#searchNow').textContent = running && !s.query ? 'Searching…' : 'Search now';
+  const entries = Object.entries(s.sources || {});
+  $('#prog').classList.toggle('hide', !running && !s.result);
+  $('#progList').innerHTML = entries.map(([n, st]) => {
+    const icon = st === 'running' ? '<i class="spin" aria-hidden="true"></i>' : st === 'waiting' ? '<span aria-hidden="true">…</span>'
+      : st.startsWith('error') ? '<span class="bad" aria-hidden="true">✗</span>' : st.startsWith('skipped') ? '<span class="bad" style="color:var(--warn)" aria-hidden="true">⚠</span>'
+      : '<span class="ok" aria-hidden="true">✓</span>';
+    return `<li>${icon}<span class="nm">${esc(n)}</span><span class="st">${esc(st)}</span></li>`;
   }).join('');
+  const r = s.result;
+  if (running) $('#progSummary').textContent = s.query ? `Searching for “${s.query}”…` : 'Searching all your sources…';
+  else if (r && r.error) $('#progSummary').innerHTML = `<span class="bad">${esc(r.error)}</span>`;
+  else if (r) $('#progSummary').innerHTML = `<b>Done.</b> ${r.new} new job${r.new === 1 ? '' : 's'} saved` + (r.ai_analysed ? `, ${r.ai_analysed} analysed by AI` : '')
+      + (r.ai_error ? `. <span class="bad">AI matching failed: ${esc(r.ai_error)}</span>` : '') + '.';
+  if (s.usage) { profile.usage = s.usage; }
+  if (s.last_refresh) profile.last_refresh = s.last_refresh;
+  renderSearchInfo();
+}
+function pollSearch() {
+  if (searchTimer) return;
+  searchTimer = setInterval(async () => {
+    try {
+      const s = await api('/api/search/status'); renderSearch(s);
+      if (!s.running) { clearInterval(searchTimer); searchTimer = null; loadJobs(); loadFacets(); }
+    } catch (_) {}
+  }, 1000);
+}
+async function startSearch(query, location) {
+  try {
+    const s = await api('/api/search', {method:'POST', headers:JSONH, body: JSON.stringify({query: query || '', location: location || ''})});
+    renderSearch(s); pollSearch();
+  } catch (e) { alert(e.message); }
+}
+$('#searchNow').onclick = () => startSearch();
+$('#searchOne').onclick = () => { const q = $('#qRole').value.trim(); if (!q) { $('#qRole').focus(); return; } startSearch(q, $('#qLoc').value.trim()); };
+$('#qRole').addEventListener('keydown', e => { if (e.key === 'Enter') $('#searchOne').click(); });
+
+// ---------------------------------------------------------------- jobs
+['fText','fMin','fSource','fTag','fSort','fRemote'].forEach(id => $('#'+id).addEventListener(id === 'fText' ? 'input' : 'change', debounce(loadJobs, 250)));
+function debounce(fn, ms) { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }
+async function loadFacets() {
+  try {
+    const f = await api('/api/jobs/facets');
+    const keep = (id, label, vals) => { const el = $(id), cur = el.value; el.innerHTML = `<option value="">${label}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join(''); el.value = vals.includes(cur) ? cur : ''; };
+    keep('#fSource', 'All sources', f.sources); keep('#fTag', 'All searches', f.tags);
+    window._facets = f;
+  } catch (_) {}
+}
+const FACTORS = [['title','Title'],['skills','Skills'],['seniority','Seniority'],['location','Location'],['freshness','Freshness']];
+function whyBlock(j) {
+  const m = j.match || {}, b = m.breakdown || {}, ai = m.ai;
+  let h = '<div class="inner">';
+  if (b.title !== undefined) {
+    h += '<div class="bars">' + FACTORS.map(([k, n]) => `<span>${n}</span><span class="bar"><i style="width:${Math.round((b[k] || 0) * 100)}%"></i></span><span class="small">${Math.round((b[k] || 0) * 100)}%</span>`).join('') + '</div>';
+    if ((b.matched_skills || []).length) h += `<div style="margin-top:8px">Skills found in the posting: ${b.matched_skills.map(s => `<span class="chip good">${esc(s)}</span>`).join(' ')}</div>`;
+    if (b.job_level) h += `<div class="small" style="margin-top:6px">Job level: ${esc(b.job_level)} · Your level: ${esc(b.your_level)}</div>`;
+  }
+  if (ai) {
+    h += `<div style="margin-top:10px"><b>AI view (${ai.fit}/100):</b> ${esc(ai.verdict)}</div>`;
+    if (ai.strengths.length) h += '<div style="margin-top:4px">Strengths</div><ul>' + ai.strengths.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+    if (ai.gaps.length) h += '<div style="margin-top:4px">Gaps</div><ul>' + ai.gaps.map(x => `<li>${esc(x)}</li>`).join('') + '</ul>';
+    if (ai.deal_breaker) h += `<div class="db">⚠ Possible deal-breaker: ${esc(ai.deal_breaker)}</div>`;
+  } else h += `<div style="margin-top:10px"><button class="btn sec" onclick="analyzeJob(${j.id}, this)" ${profile.ai_configured ? '' : 'disabled'}>Analyze with AI</button> <span class="small">Claude compares this job with your CV.</span></div>`;
+  return h + '</div>';
+}
+function jobCard(j) {
+  const st = j.app_status, busy = IN_PROGRESS.includes(st), review = st === 'awaiting_review', done = st === 'submitted' || st === 'dry_run';
+  const tier = j.score >= 75 ? 'hi' : j.score >= 55 ? 'mid' : 'lo';
+  const ai = (j.match || {}).ai, flag = ai && ai.deal_breaker;
+  const label = profile.review_before_submit === false ? 'Apply now' : 'Review & apply';
+  const btn = review ? `<button class="btn" onclick="openReview(${j.app_id})">Review CV</button>`
+    : `<button class="btn" ${busy || done ? 'disabled' : ''} onclick="applyJob(${j.id}, this)">${busy ? 'Working…' : done ? 'Done' : label}</button>`;
+  const tip = `Rule score ${j.heur_score ?? '–'}` + (j.ai_score != null ? ` · AI score ${j.ai_score}` : '');
+  return `<div class="card job" id="job-${j.id}">
+    <div class="score ${tier}" title="${esc(tip)}">${Math.round(j.score)}<small>${j.ai_score != null ? 'AI-checked' : 'match'}</small></div>
+    <div class="body">
+      <h3>${esc(j.title)} ${flag ? '<span class="chip warn" title="' + esc(ai.deal_breaker) + '">deal-breaker?</span>' : ''}</h3>
+      <div class="meta">${esc(j.company)} · ${esc(j.location || (j.remote ? 'Remote' : ''))} · ${esc(j.source.split(':')[0])}${j.query_tag ? ' · search: ' + esc(j.query_tag) : ''} · <a href="${esc(j.url)}" target="_blank" rel="noopener noreferrer">view posting</a></div>
+      <div class="snip">${esc(j.snippet)}</div>
+      ${st ? `<div style="margin-top:6px"><span class="badge s-${st}">${LABEL[st] || st}</span></div>` : ''}
+      <details class="why"><summary>Why ${Math.round(j.score)}%?</summary>${whyBlock(j)}</details>
+    </div>
+    <div class="actions">${btn}<button class="btn sec" onclick="dismissJob(${j.id})">Dismiss</button></div></div>`;
+}
+async function loadJobs() {
+  const q = new URLSearchParams({min_score: $('#fMin').value, sort: $('#fSort').value});
+  if ($('#fRemote').checked) q.set('remote', 'true');
+  if ($('#fSource').value) q.set('source', $('#fSource').value);
+  if ($('#fTag').value) q.set('tag', $('#fTag').value);
+  if ($('#fText').value.trim()) q.set('q', $('#fText').value.trim());
+  let jobs;
+  try { jobs = await api('/api/jobs?' + q); } catch (_) { return; }
+  const open = new Set([...document.querySelectorAll('details.why[open]')].map(d => d.closest('.job').id));
+  $('#jobCount').textContent = jobs.length ? `${jobs.length} job${jobs.length === 1 ? '' : 's'} shown` + (window._facets && window._facets.total > window._facets.shown ? ` · ${window._facets.total - window._facets.shown} weak matches hidden` : '') : '';
+  if (!jobs.length) {
+    const filtered = $('#fText').value || $('#fRemote').checked || $('#fSource').value || $('#fTag').value || $('#fMin').value !== '35';
+    $('#jobs').innerHTML = `<div class="card">${filtered ? 'No jobs match these filters.' : (profile.last_refresh ? 'No matching jobs yet. Try Search now, add more roles, or lower the match filter.' : 'No jobs yet. Finish Setup (roles and CV), then press <b>Search now</b>.')}</div>`;
+    return;
+  }
+  $('#jobs').innerHTML = jobs.map(jobCard).join('');
+  open.forEach(id => { const d = document.querySelector('#' + id + ' details.why'); if (d) d.open = true; });
+}
+async function analyzeJob(id, btn) {
+  btn.disabled = true; btn.textContent = 'Analysing…';
+  try { await api(`/api/jobs/${id}/analyze`, {method:'POST'}); await loadJobs(); const d = document.querySelector(`#job-${id} details.why`); if (d) d.open = true; }
+  catch (e) { alert(e.message); btn.disabled = false; btn.textContent = 'Analyze with AI'; }
 }
 async function applyJob(id, btn) {
   btn.disabled = true; btn.textContent = 'Working…';
-  try { await api(`/api/jobs/${id}/apply`, {method:'POST'}); startPolling(); }
+  try { await api(`/api/jobs/${id}/apply`, {method:'POST', headers:JSONH, body:'{}'}); pollApps(); }
   catch (e) { alert(e.message); btn.disabled = false; btn.textContent = 'Apply'; }
 }
 async function dismissJob(id) { await api(`/api/jobs/${id}/dismiss`, {method:'POST'}); $('#job-'+id)?.remove(); }
 
-// ---------- applications
+// ---------------------------------------------------------------- applications
 async function loadApps() {
   const apps = await api('/api/applications');
+  const waiting = apps.filter(a => a.status === 'awaiting_review').length;
+  $('#appDot').textContent = waiting; $('#appDot').classList.toggle('hide', !waiting);
   $('#noApps').classList.toggle('hide', apps.length > 0);
   $('#appRows').innerHTML = apps.map(a => `<tr>
-    <td><b>${esc(a.title)}</b><div class="small">${esc(a.company)} · <a href="${esc(a.url)}" target="_blank" rel="noopener">posting</a></div></td>
-    <td><span class="badge s-${a.status}">${LABEL[a.status] || a.status}</span></td>
+    <td><b>${esc(a.title)}</b><div class="small">${esc(a.company)} · <a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">posting</a></div></td>
+    <td><span class="badge s-${a.status}">${LABEL[a.status] || a.status}</span>${a.status === 'awaiting_review' ? `<div style="margin-top:6px"><button class="btn" onclick="openReview(${a.id})">Review &amp; submit</button></div>` : ''}</td>
     <td>${esc(a.detail)}</td>
-    <td>${a.cv_path ? `<a href="/api/files/cv/${encodeURIComponent(a.cv_path)}" target="_blank">Tailored CV</a><br>` : ''}${a.screenshot ? `<a href="/api/files/shot/${encodeURIComponent(a.screenshot)}" target="_blank">Screenshot</a>` : ''}</td></tr>`).join('');
+    <td>${a.cv_path ? `<a href="/api/files/cv/${encodeURIComponent(a.cv_path)}" target="_blank" rel="noopener">Tailored CV</a><br>` : ''}${a.screenshot ? `<a href="/api/files/shot/${encodeURIComponent(a.screenshot)}" target="_blank" rel="noopener">Screenshot</a>` : ''}</td></tr>`).join('');
   return apps;
 }
-function startPolling() {
-  if (pollTimer) return;
-  pollTimer = setInterval(async () => {
+function pollApps() {
+  if (appTimer) return;
+  appTimer = setInterval(async () => {
     const apps = await loadApps().catch(() => []);
-    if (!apps.some(a => IN_PROGRESS.includes(a.status))) { clearInterval(pollTimer); pollTimer = null; loadJobs(); }
-    else loadJobs();
-  }, 4000);
+    loadJobs();
+    if (!apps.some(a => IN_PROGRESS.includes(a.status))) { clearInterval(appTimer); appTimer = null; }
+  }, 3000);
 }
 
-loadProfile().then(loadJobs);
+// ---------------------------------------------------------------- review dialog
+let rv = null;
+const dlg = $('#rvDlg');
+function bulletRow(text, reworded) {
+  return `<div class="brow"><span class="tag ${reworded ? 'ai' : 'orig'}">${reworded ? 'reworded' : 'original'}</span><textarea rows="2">${esc(text)}</textarea><button class="x" title="Remove bullet" aria-label="Remove bullet" onclick="this.closest('.brow').remove()">×</button></div>`;
+}
+function addBullet(btn) { btn.previousElementSibling.insertAdjacentHTML('beforeend', bulletRow('', false)); }
+function renderReview() {
+  $('#rvTitle').textContent = `Review: ${rv.job.title}`;
+  $('#rvSub').textContent = `${rv.job.company}${rv.job.location ? ' · ' + rv.job.location : ''}`;
+  $('#rvNote').innerHTML = '<b>Nothing has been sent yet.</b> The company only receives your application when you press <b>Approve &amp; submit</b>.' + (rv.dry_run ? ' Test mode is on, so the form will be filled but not submitted.' : '');
+  $('#rvHeadline').value = rv.cv.headline || ''; $('#rvSummary').value = rv.cv.summary || '';
+  $('#rvSkills').value = (rv.cv.skills || []).join(', '); $('#rvLetter').value = rv.cover_letter || '';
+  $('#rvRoles').innerHTML = (rv.cv.experience || []).map((e, i) => `<div class="role"><div class="rh">${esc(e.title)} · ${esc(e.company)} <span>${esc([e.start, e.end].filter(Boolean).join(' – '))}</span></div>
+    <div class="bl">${(e.bullets || []).map((b, k) => bulletRow(b, (rv.reworded[i] || [])[k])).join('')}</div><button class="btn sec" style="margin-top:8px" onclick="addBullet(this)">+ Add bullet</button></div>`).join('');
+  showUnverified(rv.unverified_skills); setPreview(rv.pdf); $('#rvMsg').textContent = '';
+}
+function showUnverified(list) {
+  const w = $('#rvSkillWarn'); w.classList.toggle('hide', !(list && list.length));
+  if (list && list.length) w.innerHTML = `<b>Not found in your CV or extra info:</b> ${list.map(esc).join(', ')}. Keep a skill only if it is true. Employers can ask about anything on your CV.`;
+}
+function setPreview(pdf) { const u = `/api/files/cv/${encodeURIComponent(pdf)}?t=${Date.now()}`; $('#rvFrame').src = u + '#toolbar=0'; $('#rvPdf').href = u; }
+function collectEdits() {
+  return { headline: $('#rvHeadline').value, summary: $('#rvSummary').value, cover_letter: $('#rvLetter').value,
+    skills: $('#rvSkills').value.split(',').map(s => s.trim()).filter(Boolean),
+    experience: [...document.querySelectorAll('#rvRoles .role')].map(r => ({bullets: [...r.querySelectorAll('textarea')].map(t => t.value.trim()).filter(Boolean)})) };
+}
+async function openReview(id) {
+  try { rv = await api(`/api/applications/${id}/review`); } catch (e) { alert(e.message); return; }
+  renderReview(); if (!dlg.open) dlg.showModal();
+}
+$('#rvClose').onclick = () => dlg.close();
+$('#rvSave').onclick = async () => {
+  $('#rvMsg').textContent = 'Saving…';
+  try { const r = await api(`/api/applications/${rv.id}/review`, {method:'PUT', headers:JSONH, body: JSON.stringify(collectEdits())});
+    showUnverified(r.unverified_skills); setPreview(r.pdf); $('#rvMsg').textContent = 'Saved ✓ preview updated'; }
+  catch (e) { $('#rvMsg').textContent = '✗ ' + e.message; }
+};
+$('#rvApprove').onclick = async () => {
+  const warn = $('#rvSkillWarn').classList.contains('hide') ? '' : '\n\nSome skills are not in your original CV. Are you sure they are true?';
+  if (!confirm(rv.dry_run ? 'Fill the application form with this CV? (Test mode: it will not be submitted.)' + warn : 'Submit this application to ' + rv.job.company + ' with this CV?' + warn)) return;
+  $('#rvMsg').textContent = 'Submitting…';
+  try { await api(`/api/applications/${rv.id}/approve`, {method:'POST', headers:JSONH, body: JSON.stringify(collectEdits())});
+    dlg.close(); showTab('apps'); pollApps(); }
+  catch (e) { $('#rvMsg').textContent = '✗ ' + e.message; }
+};
+$('#rvCancel').onclick = async () => {
+  if (!confirm('Cancel this application? Nothing will be sent.')) return;
+  try { await api(`/api/applications/${rv.id}/cancel`, {method:'POST'}); dlg.close(); loadApps(); loadJobs(); }
+  catch (e) { $('#rvMsg').textContent = '✗ ' + e.message; }
+};
+
+// ---------------------------------------------------------------- start
+(async () => {
+  try {
+    const me = await api('/api/me');
+    $('#logout').classList.toggle('hide', !me.auth_required);
+  } catch (_) {}
+  $('#logout').onclick = async () => { await fetch('/api/logout', {method:'POST'}); location.href = '/login'; };
+  await loadProfile(); await loadFacets(); await loadJobs();
+  try { const s = await api('/api/search/status'); renderSearch(s); if (s.running) pollSearch(); } catch (_) {}
+  loadApps().then(apps => { if (apps.some(a => IN_PROGRESS.includes(a.status))) pollApps(); }).catch(() => {});
+})();
 </script>
 </body>
 </html>

@@ -14,7 +14,7 @@ from typing import Callable
 
 import httpx
 
-from . import config, db
+from . import config, db, matching
 
 UA = {"User-Agent": "JobApplyAssistant/1.0 (personal use)"}
 TIMEOUT = httpx.Timeout(25.0)
@@ -250,7 +250,7 @@ async def _render(url: str) -> str:
     """Render JavaScript-heavy pages in a headless browser (public pages only, no logins)."""
     from playwright.async_api import async_playwright
     async with async_playwright() as pw:
-        b = await pw.chromium.launch(headless=True)
+        b = await pw.chromium.launch(headless=True, args=config.BROWSER_ARGS)
         try:
             pg = await b.new_page()
             await pg.goto(url, wait_until="networkidle", timeout=40000)
@@ -311,11 +311,17 @@ def _search_places(profile: dict) -> list[str]:
 async def jooble(client: httpx.AsyncClient, roles: list[str], profile: dict, **_):
     if not config.JOOBLE_API_KEY:
         raise Skipped("JOOBLE_API_KEY is not set in .env")
+    _, jkey = db.usage_keys()
     out = []
     for role in roles:
         for place in _search_places(profile):
+            if int(db.get_meta(jkey, 0) or 0) >= config.JOOBLE_DAILY_LIMIT:
+                if out:
+                    return out
+                raise Skipped(f"Jooble daily limit ({config.JOOBLE_DAILY_LIMIT}) reached; resets at midnight UTC")
             r = await client.post(f"{config.JOOBLE_API_URL}/{config.JOOBLE_API_KEY}",
                                   json={"keywords": role, "location": place, "page": 1, "ResultOnPage": 50})
+            db.incr_meta(jkey)
             if r.status_code == 429:
                 raise Skipped("Jooble daily limit reached (resets midnight UTC)")
             r.raise_for_status()
@@ -330,17 +336,27 @@ async def jooble(client: httpx.AsyncClient, roles: list[str], profile: dict, **_
 async def serpapi(client: httpx.AsyncClient, roles: list[str], profile: dict, **_):
     if not config.SERPAPI_KEY:
         raise Skipped("SERPAPI_KEY is not set in .env")
+    skey, _ = db.usage_keys()
+    used = int(db.get_meta(skey, 0) or 0)
+    if used >= config.SERPAPI_MONTHLY_LIMIT:
+        raise Skipped(f"SerpApi monthly limit reached ({used}/{config.SERPAPI_MONTHLY_LIMIT}); resets next month. "
+                      "Switch to Jooble in Setup.")
     last = db.get_meta("serpapi_last")
-    if last and time.time() - float(last) < config.SERPAPI_MIN_HOURS * 3600:
-        raise Skipped(f"SerpApi searched less than {config.SERPAPI_MIN_HOURS:g}h ago; reusing saved jobs to protect your 250/month quota")
-    out, used = [], 0
+    if not profile.get("_force") and last and time.time() - float(last) < config.SERPAPI_MIN_HOURS * 3600:
+        raise Skipped(f"SerpApi searched less than {config.SERPAPI_MIN_HOURS:g}h ago; automatic searches reuse saved "
+                      f"jobs to protect your quota ({used}/{config.SERPAPI_MONTHLY_LIMIT} used this month). "
+                      "Use the Search now button to search anyway.")
+    out, ran = [], 0
     for role in roles:
+        if used + ran >= config.SERPAPI_MONTHLY_LIMIT:
+            break
         place = _search_places(profile)[0]
         params = {"engine": "google_jobs", "q": role, "api_key": config.SERPAPI_KEY}
         if place:
             params["location"] = place
         r = await client.get("https://serpapi.com/search.json", params=params)
-        used += 1
+        ran += 1
+        db.incr_meta(skey)
         r.raise_for_status()
         data = r.json()
         if data.get("error") and "hasn't returned any results" not in data["error"]:
@@ -356,9 +372,15 @@ async def serpapi(client: httpx.AsyncClient, roles: list[str], profile: dict, **
             out.append(_job("serpapi", j.get("job_id") or link, j.get("title"), j.get("company_name"),
                             j.get("location"), ext.get("work_from_home") or "remote" in (j.get("location") or "").lower(),
                             link, link, j.get("description"), ext.get("posted_at")))
-    if used:
+    if ran:
         db.set_meta("serpapi_last", str(time.time()))
     return out
+
+
+def usage() -> dict:
+    skey, jkey = db.usage_keys()
+    return {"serpapi": {"used": int(db.get_meta(skey, 0) or 0), "limit": config.SERPAPI_MONTHLY_LIMIT, "period": "this month"},
+            "jooble": {"used": int(db.get_meta(jkey, 0) or 0), "limit": config.JOOBLE_DAILY_LIMIT, "period": "today"}}
 
 
 ENGINES = {"jooble": jooble, "serpapi": serpapi}
@@ -366,53 +388,54 @@ ENGINES = {"jooble": jooble, "serpapi": serpapi}
 
 # ---------------------------------------------------------------- scoring
 
-_STOP = {"and", "or", "the", "a", "of", "for", "to", "in", "at", "with", "senior", "junior", "lead"}
-
-
-def _tokens(s: str) -> set[str]:
-    return {t for t in re.findall(r"[a-z0-9+#.]{2,}", s.lower()) if t not in _STOP}
-
-
 def score_job(job: dict, roles: list[str], skills: list[str], locations: list[str], remote_ok: bool) -> float:
-    title_t = _tokens(job["title"])
-    desc_t = _tokens(job["description"][:4000])
-    best = 0.0
-    for role in roles:
-        rt = _tokens(role)
-        if not rt:
-            continue
-        overlap = len(rt & title_t) / len(rt)
-        if role.lower() in job["title"].lower():
-            overlap = 1.0
-        best = max(best, overlap)
-    if best == 0:
-        return 0.0
-    skill_hits = 0.0
-    if skills:
-        sk = [s.lower() for s in skills]
-        text = (job["title"] + " " + job["description"]).lower()
-        skill_hits = sum(1 for s in sk if s in text) / len(sk)
-    score = 70 * best + 25 * skill_hits
-    loc = job["location"].lower()
-    if job["remote"] and remote_ok:
-        score += 5
-    elif locations and any(l.lower() in loc for l in locations):
-        score += 5
-    return round(min(score, 100), 1)
+    """Convenience wrapper around the matching engine (stage 1 score only)."""
+    cand = matching.build_candidate({"roles": roles, "skills": skills, "locations": locations, "remote_ok": remote_ok})
+    return matching.heuristic(job, cand)[0]
 
 
 # ---------------------------------------------------------------- orchestrator
 
+MIN_KEEP = 30  # stage-1 scores below this are not stored at all
 
-async def fetch_all(profile: dict) -> tuple[list[dict], dict]:
-    """Query every source. Returns (jobs, per-source report)."""
+
+async def fetch_all(profile: dict, on_progress=None) -> tuple[list[dict], dict]:
+    """Query every source concurrently. Returns (scored jobs, per-source report).
+    on_progress(name, status) is called when each source starts and finishes (status: running / N fetched / ...)."""
     roles = [r for r in profile.get("roles", []) if r.strip()]
     boards = profile.get("company_boards", [])  # [{"ats": "greenhouse", "slug": "stripe"}]
     report: dict[str, str] = {}
     jobs: list[dict] = []
 
+    def note(name, status):
+        report[name] = status
+        if on_progress:
+            try:
+                on_progress(name, status)
+            except Exception:
+                pass
+
+    async def run(name, coro):
+        note(name, "running")
+        try:
+            res = await coro
+        except Skipped as e:
+            note(name, f"skipped: {e}")
+            return []
+        except httpx.HTTPStatusError as e:
+            note(name, f"error: the site answered HTTP {e.response.status_code} ({e.request.url.host})")
+            return []
+        except httpx.RequestError as e:
+            note(name, f"error: could not reach {e.request.url.host} ({type(e).__name__})")
+            return []
+        except Exception as e:
+            note(name, f"error: {type(e).__name__}: {str(e)[:120]}")
+            return []
+        note(name, f"{len(res)} fetched")
+        return res
+
     async with httpx.AsyncClient(headers=UA, timeout=TIMEOUT, follow_redirects=True) as client:
-        tasks: dict[str, asyncio.Future] = {
+        tasks: dict[str, object] = {
             "remotive": remotive(client),
             "arbeitnow": arbeitnow(client),
             "remoteok": remoteok(client),
@@ -429,20 +452,21 @@ async def fetch_all(profile: dict) -> tuple[list[dict], dict]:
             if fn and b.get("slug"):
                 tasks[f"{b['ats']}:{b['slug']}"] = fn(client, b["slug"])
 
-        results = await asyncio.gather(*tasks.values(), return_exceptions=True)
-        for name, res in zip(tasks.keys(), results):
-            if isinstance(res, Skipped):
-                report[name] = f"skipped: {res}"
-            elif isinstance(res, Exception):
-                report[name] = f"error: {type(res).__name__}: {str(res)[:120]}"
-            else:
-                report[name] = f"{len(res)} fetched"
-                jobs.extend(res)
+        for name in tasks:
+            note(name, "waiting")
+        batches = await asyncio.gather(*(run(n, c) for n, c in tasks.items()))
+        for b in batches:
+            jobs.extend(b)
 
-    skills = profile.get("skills", [])
+    cand = matching.build_candidate(profile)
+    tag = profile.get("_query_tag", "")
     keep = []
     for j in jobs:
-        j["score"] = score_job(j, roles, skills, profile.get("locations", []), profile.get("remote_ok", True))
-        if j["score"] >= 35:
-            keep.append(j)
+        score, breakdown = matching.heuristic(j, cand)
+        if score < MIN_KEEP:
+            continue
+        j["score"] = j["heur_score"] = score
+        j["match_json"] = json.dumps({"breakdown": breakdown, "ai": None})
+        j["query_tag"] = tag
+        keep.append(j)
     return keep, report

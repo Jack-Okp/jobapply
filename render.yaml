@@ -1,0 +1,23 @@
+# Render blueprint (untested): New + > Blueprint, point it at this repo.
+# Persistent disks need a paid instance on Render; without one your data is lost on every deploy.
+services:
+  - type: web
+    name: jobapply
+    runtime: docker
+    plan: starter
+    healthCheckPath: /healthz
+    disk:
+      name: jobapply-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: APP_PASSWORD
+        sync: false          # you type it in the Render dashboard
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: JOOBLE_API_KEY
+        sync: false
+      - key: SERPAPI_KEY
+        sync: false
+      - key: DRY_RUN
+        value: "1"

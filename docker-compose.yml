@@ -1,0 +1,20 @@
+# Run JobApply on any machine or server that has Docker:
+#   1. cp .env.example .env     and fill in APP_PASSWORD, ANTHROPIC_API_KEY and a search engine key
+#   2. docker compose up -d --build
+#   3. open http://localhost:8000   (put HTTPS in front of it before exposing it to the internet, see docs/DEPLOY.md)
+services:
+  jobapply:
+    build: .
+    image: jobapply:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD:?Set APP_PASSWORD in .env (at least 8 characters)}
+    ports:
+      - "${HOST_PORT:-8000}:8000"
+    volumes:
+      - jobapply-data:/data          # database, uploaded CVs, tailored CVs, screenshots
+    shm_size: "512m"                 # Chromium needs more than the 64 MB default shared memory
+
+volumes:
+  jobapply-data:

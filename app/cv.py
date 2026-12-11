@@ -327,3 +327,44 @@ def render_pdf(cv: dict, path: Path):
         for ce in cv["certifications"]:
             s.append(Paragraph(_esc(ce), bullet, bulletText="•" if uni else "-"))
     doc.build(s)
+
+
+# ------------------------------------------------------------ user edits (review step)
+
+def _clip(s, n: int) -> str:
+    return re.sub(r"[ \t]+", " ", str(s or "")).strip()[:n]
+
+
+def apply_user_edits(cv: dict, edits: dict, base_cv: dict, extra_info: str = "") -> tuple[dict, list[str]]:
+    """Apply the person's own edits from the review screen.
+    Editable: headline, summary, skills, and the bullets of each existing role.
+    Never editable: name, contact, employers, titles, dates, education (kept from the original CV).
+    Returns (new cv, skills that are not found in the CV / extra info so the UI can warn the person)."""
+    import json as _json
+    out = _json.loads(_json.dumps(cv))
+    if "headline" in edits:
+        out["headline"] = _clip(edits["headline"], 200)
+    if "summary" in edits:
+        out["summary"] = _clip(edits["summary"], 1200)
+    if isinstance(edits.get("skills"), list):
+        seen, skills = set(), []
+        for s in edits["skills"]:
+            s = _clip(s, 60)
+            if s and _norm(s) not in seen:
+                seen.add(_norm(s))
+                skills.append(s)
+        out["skills"] = skills[:40]
+    exp = edits.get("experience")
+    if isinstance(exp, list) and len(exp) == len(out.get("experience", [])):
+        for role, ed in zip(out["experience"], exp):
+            if isinstance(ed, dict) and isinstance(ed.get("bullets"), list):
+                role["bullets"] = [b for b in (_clip(x, 500) for x in ed["bullets"]) if b][:12]
+    hay = _norm(llm.dumps(base_cv) + (extra_info or ""))
+    unverified = [s for s in out.get("skills", []) if _norm(s) and _norm(s) not in hay]
+    return out, unverified
+
+
+def reworded_flags(cv: dict, base_cv: dict) -> list[list[bool]]:
+    """For every bullet of every role: True if the wording differs from the original CV."""
+    originals = {_norm(b) for e in base_cv.get("experience", []) for b in e.get("bullets", [])}
+    return [[_norm(b) not in originals for b in e.get("bullets", [])] for e in cv.get("experience", [])]

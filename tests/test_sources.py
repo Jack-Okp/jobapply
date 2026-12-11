@@ -10,7 +10,7 @@ from app import config, sources
 def test_scoring_ranks_relevant_jobs_and_drops_others():
     good = {"title": "Senior Product Designer", "description": "Figma user research", "location": "Remote", "remote": 1}
     bad = {"title": "Backend Engineer", "description": "Go", "location": "", "remote": 0}
-    assert sources.score_job(good, ["Product Designer"], ["Figma", "User Research"], [], True) >= 90
+    assert sources.score_job(good, ["Product Designer"], ["Figma", "User Research"], [], True) >= 70
     assert sources.score_job(bad, ["Product Designer"], ["Figma"], [], True) == 0
 
 

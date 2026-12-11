@@ -2,10 +2,12 @@ import json
 import sqlite3
 import threading
 from contextlib import contextmanager
+from datetime import datetime, timezone
 
-from .config import DB_PATH
+from . import config
 
-_lock = threading.Lock()
+_lock = threading.RLock()
+DB_PATH = config.DB_PATH  # tests monkeypatch this to a temporary file
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS profile (
@@ -14,7 +16,7 @@ CREATE TABLE IF NOT EXISTS profile (
 );
 CREATE TABLE IF NOT EXISTS jobs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    uid TEXT UNIQUE NOT NULL,          -- source + external id, for de-duplication
+    uid TEXT UNIQUE NOT NULL,
     source TEXT NOT NULL,
     title TEXT NOT NULL,
     company TEXT,
@@ -26,12 +28,12 @@ CREATE TABLE IF NOT EXISTS jobs (
     posted_at TEXT,
     score REAL DEFAULT 0,
     found_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    status TEXT DEFAULT 'new'          -- new | dismissed | applied
+    status TEXT DEFAULT 'new'
 );
 CREATE TABLE IF NOT EXISTS applications (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     job_id INTEGER NOT NULL,
-    status TEXT NOT NULL,              -- queued | tailoring | applying | submitted | dry_run | needs_manual | failed
+    status TEXT NOT NULL,   -- queued|tailoring|awaiting_review|applying|submitted|dry_run|needs_manual|failed|cancelled
     detail TEXT,
     cv_path TEXT,
     screenshot TEXT,
@@ -45,11 +47,35 @@ CREATE TABLE IF NOT EXISTS meta (
 );
 """
 
+# Columns added after the first release. Added automatically to existing databases.
+MIGRATIONS = {
+    "jobs": {
+        "heur_score": "REAL",          # explainable rule-based score
+        "ai_score": "REAL",            # Claude's fit score (null until analysed)
+        "match_json": "TEXT",          # breakdown + AI strengths/gaps
+        "query_tag": "TEXT DEFAULT ''",  # '' = saved roles; otherwise the one-off search that found it
+    },
+    "applications": {
+        "review_required": "INTEGER DEFAULT 0",
+        "review_json": "TEXT",         # tailored CV + cover letter waiting for approval
+    },
+}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
 
 def init():
     with connect() as c:
         c.executescript(SCHEMA)
+        for table, cols in MIGRATIONS.items():
+            have = {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}
+            for name, decl in cols.items():
+                if name not in have:
+                    c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")
         c.execute("INSERT OR IGNORE INTO profile (id, data) VALUES (1, '{}')")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_jobs_status_score ON jobs(status, score DESC)")
 
 
 @contextmanager
@@ -76,9 +102,10 @@ def save_profile(data: dict):
 
 
 def update_profile(patch: dict) -> dict:
-    p = get_profile()
-    p.update(patch)
-    save_profile(p)
+    with _lock:
+        p = get_profile()
+        p.update(patch)
+        save_profile(p)
     return p
 
 
@@ -93,5 +120,17 @@ def set_meta(key: str, value: str):
         c.execute(
             "INSERT INTO meta (key, value) VALUES (?, ?) "
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-            (key, value),
+            (key, str(value)),
         )
+
+
+def incr_meta(key: str, by: int = 1) -> int:
+    with _lock:
+        n = int(get_meta(key, 0) or 0) + by
+        set_meta(key, n)
+    return n
+
+
+def usage_keys():
+    d = datetime.now(timezone.utc)
+    return f"serpapi_used:{d:%Y-%m}", f"jooble_used:{d:%Y-%m-%d}"
